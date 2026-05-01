@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and civic profile data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "location": { "type": "string" },
+        "citizenship": { "type": "string" },
+        "age": { "type": "integer" },
+        "registrationStatus": { "type": "string", "enum": ["unregistered", "registered", "pending"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email"]
+    },
+    "KnowledgeItem": {
+      "title": "Civic Knowledge Base",
+      "description": "Verified election facts and laws.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "source": { "type": "string" },
+        "verifiedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "title", "content"]
+    },
+    "Simulation": {
+      "title": "Election Simulation",
+      "description": "User-generated election scenarios and predictions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "role": { "type": "string", "enum": ["voter", "candidate", "officer"] },
+        "scenario": { "type": "object" },
+        "prediction": { "type": "object" },
+        "impact": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "MisinfoReport": {
+      "title": "Misinformation Report",
+      "description": "Electron misinformation detected or reported.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "content": { "type": "string" },
+        "analysis": { "type": "string" },
+        "status": { "type": "string", "enum": ["flagged", "verified", "debunked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Individual user profiles."
+    },
+    "/knowledge_base/{id}": {
+      "schema": "KnowledgeItem",
+      "description": "Verified repository of election information."
+    },
+    "/simulations/{id}": {
+      "schema": "Simulation",
+      "description": "User simulations."
+    },
+    "/misinfo_reports/{id}": {
+      "schema": "MisinfoReport",
+      "description": "Community reported and AI analyzed misinformation."
+    }
+  }
+}

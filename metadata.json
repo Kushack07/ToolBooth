@@ -1,0 +1,9 @@
+{
+  "name": "TruthBallot",
+  "description": "AI Civic Intelligence & Election Education Platform for voter empowerment and misinformation detection.",
+  "requestFramePermissions": [
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}

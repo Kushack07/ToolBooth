@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Users ---
+    function isValidUser(data) {
+      return data.userId == request.auth.uid 
+        && data.email is string
+        && (data.displayName == null || data.displayName is string)
+        && (data.age == null || data.age is int)
+        && (data.registrationStatus == null || data.registrationStatus in ['unregistered', 'registered', 'pending']);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'location', 'citizenship', 'age', 'registrationStatus', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+    }
+
+    // --- Knowledge Base (Public Read, Admin Write) ---
+    match /knowledge_base/{id} {
+      allow read: if true;
+      allow write: if false; // System-only or Admin (not implemented for MVP)
+    }
+
+    // --- Simulations ---
+    function isValidSimulation(data) {
+      return data.creatorId == request.auth.uid
+        && data.role in ['voter', 'candidate', 'officer']
+        && (data.scenario is map)
+        && (data.prediction is map);
+    }
+
+    match /simulations/{id} {
+      allow read: if isSignedIn() && (resource.data.creatorId == request.auth.uid);
+      allow create: if isSignedIn() && isValidSimulation(incoming()) && incoming().createdAt == request.time;
+      allow update: if false; // Simulations are immutable for now
+      allow delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+    }
+
+    // --- Misinfo Reports ---
+    function isValidReport(data) {
+      return data.reporterId == request.auth.uid
+        && data.content is string && data.content.size() <= 5000
+        && (data.status in ['flagged', 'verified', 'debunked']);
+    }
+
+    match /misinfo_reports/{id} {
+      allow list: if isSignedIn();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidReport(incoming()) && incoming().createdAt == request.time;
+      allow update: if false; // Only system updates
+    }
+  }
+}
